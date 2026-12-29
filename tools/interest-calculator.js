@@ -1,0 +1,13 @@
+/* Tantool tool: interestCalc (interest-calculator) v20261229-1 - generated, do not hand-edit */
+window.toolTemplates = window.toolTemplates || {};
+window.toolTemplates.interestCalc = { title: 'Interest Calculator', icon: '💰', content: '<div class="tool-area"><div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem"><div><label>Principal (Amount)</label><input id="intPrincipal" min="0" placeholder="100000" step="any" type="number"/></div><div><label>Annual Rate (%)</label><input id="intRate" min="0" placeholder="8.5" step="any" type="number"/></div><div><label>Time (Years)</label><input id="intYears" min="0" placeholder="5" step="any" type="number"/></div><div><label>Compound Frequency</label><select id="intFreq"><option value="1">Annually</option><option value="2">Semi-annually</option><option value="4">Quarterly</option><option value="12" selected="">Monthly</option><option value="365">Daily</option></select></div></div></div><button class="action-btn" onclick="execInterestCalc()">⚡ Calculate</button><div class="result-area" id="intResult"></div><p style="font-size:.8rem;color:var(--text-muted);margin:1rem 0 0">Estimate only, based on the numbers you enter. Actual returns or charges depend on your account or lender&#39;s terms. This is not financial advice.</p>' };
+function execInterestCalc() {
+var P=parseFloat(document.getElementById('intPrincipal').value), r=parseFloat(document.getElementById('intRate').value)/100, t=parseFloat(document.getElementById('intYears').value), n=parseInt(document.getElementById('intFreq').value);
+if(!P||isNaN(r)||!t){showNotification('Enter values','error');return;}
+var si=P*r*t; var ci=P*Math.pow(1+r/n,n*t)-P;
+document.getElementById('intResult').innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem"><div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center"><p style="font-size:.75rem;color:var(--text-muted);margin-bottom:.25rem">Simple Interest</p><p style="font-size:1.4rem;font-weight:800;color:var(--primary)">$'+si.toFixed(2)+'</p><p style="font-size:.78rem;color:var(--text-muted)">Total: $'+(P+si).toFixed(2)+'</p></div><div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center"><p style="font-size:.75rem;color:var(--text-muted);margin-bottom:.25rem">Compound Interest</p><p style="font-size:1.4rem;font-weight:800;color:var(--success)">$'+ci.toFixed(2)+'</p><p style="font-size:.78rem;color:var(--text-muted)">Total: $'+(P+ci).toFixed(2)+'</p></div></div>';
+showNotification('Calculated!');
+}
+// ===== CURRENCY CONVERTER =====
+
+if (typeof ttEmbedTools === 'function') ttEmbedTools();
