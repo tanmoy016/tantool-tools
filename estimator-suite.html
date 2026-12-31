@@ -1,0 +1,119 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TanmoyAll Estimator Suite — House Cost, Civil Calculators & BOQ (Bangladesh)</title>
+<meta name="description" content="Free house construction cost estimator, civil quantity calculators and BOQ maker for Bangladesh. Footing, column, beam, slab, brick, rod, cement and interior quotation.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f6f8f6;color:#17251b}
+.wrap{max-width:1280px;margin:auto;padding:16px}header{background:#fff;border-bottom:4px solid #008000;padding:22px 16px;text-align:center}
+h1{margin:0;color:#008000;font-size:30px}h2{color:#008000;margin:8px 0}h3{margin:6px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}nav button,.btn{background:#008000;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+nav button.off{background:#e4efe4;color:#14532d}.card{background:#fff;border:1px solid #dce8dc;border-radius:12px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}label{font-size:13px;font-weight:600;display:block;margin-top:8px}
+input,select{width:100%;padding:9px;border:1px solid #b9cdb9;border-radius:7px;margin-top:3px}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #e2ece2;padding:8px;text-align:left}th{background:#eef6ee}.res{background:#eef8ee;border-left:5px solid #008000;padding:12px;border-radius:8px;white-space:pre-line}
+.small{font-size:13px;color:#52665a}.hide{display:none}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.del{background:#b91c1c}
+@media print{nav,.noprint{display:none}body{background:#fff}.card{box-shadow:none}}
+</style></head><body>
+<header><h1>TanmoyAll Estimator Suite</h1><p>House cost • Civil calculators • Project summary • BOQ • Interior quotation<br><span class="small">Estimate only. Verify rates and structural design with a licensed engineer before construction or tender.</span></p></header>
+<div class="wrap">
+<nav id="nav"></nav>
+
+<section id="tab-house" class="tab card"><h2>House Construction Cost Estimator</h2>
+<div class="grid"><div><label>Floor area per floor (sft)</label><input id="h_area" type="number" value="1000"></div>
+<div><label>Floors</label><input id="h_floors" type="number" value="3"></div>
+<div><label>Finish tier</label><select id="h_tier"><option value="2150">Economy</option><option value="3000" selected>Standard</option><option value="4550">Premium</option></select></div>
+<div><label>Rate (Tk/sft, editable)</label><input id="h_rate" type="number" value="3000"></div>
+<div><label>Pile extra (Tk/sft, 0 if none)</label><input id="h_pile" type="number" value="0"></div></div>
+<div class="row"><button class="btn" onclick="house()">Calculate</button><button class="btn" onclick="addBOQ('House construction (estimate)',hQty,'sft',hRate)">Add to BOQ</button></div>
+<p class="res" id="h_out"></p><p class="small">Excludes land, architect fee, lift, generator, utility connection, furniture and approval cost. Indicative split: foundation+structure 35-40%, brick/plaster/roof 20-25%, finishing 20-25%, electrical+plumbing 10-15%.</p></section>
+
+<section id="tab-calc" class="tab card hide"><h2>Civil Quantity Calculators</h2>
+<label>Calculator</label><select id="calc_sel" onchange="renderCalc()"></select>
+<div class="grid" id="calc_inputs"></div>
+<div class="row"><button class="btn" onclick="runCalc()">Calculate</button><button class="btn" onclick="addSummary()">Add materials to Project Summary</button><button class="btn" onclick="addCalcBOQ()">Add result to BOQ</button></div>
+<p class="res" id="calc_out">Select a calculator and enter measurements.</p>
+<p class="small">Concrete material estimate uses dry factor 1.54. Rod weight kg/ft = d²/532 (d in mm). Add wastage as needed. This is quantity estimating, not structural design.</p></section>
+
+<section id="tab-summary" class="tab card hide"><h2>Project Material Summary</h2><div id="sum_out"></div>
+<div class="row"><button class="btn" onclick="clearSummary()">Clear summary</button></div></section>
+
+<section id="tab-boq" class="tab card hide"><h2>BOQ / Quotation</h2>
+<div class="grid"><div><label>Project / client name</label><input id="b_proj" value="My Project"></div>
+<div><label>Overhead %</label><input id="b_oh" type="number" value="0" oninput="renderBOQ()"></div>
+<div><label>Profit %</label><input id="b_pf" type="number" value="0" oninput="renderBOQ()"></div>
+<div><label>VAT %</label><input id="b_vat" type="number" value="0" oninput="renderBOQ()"></div>
+<div><label>Discount %</label><input id="b_dis" type="number" value="0" oninput="renderBOQ()"></div>
+<div><label><input type="checkbox" id="b_hide" style="width:auto" onchange="renderBOQ()"> Hide prices (quantity list only)</label></div></div>
+<div style="overflow:auto"><table id="boq_tbl"></table></div><p class="res" id="boq_total"></p>
+<div class="grid"><div><label>New item</label><input id="n_desc" placeholder="Item description"></div><div><label>Qty</label><input id="n_qty" type="number" value="1"></div>
+<div><label>Unit</label><input id="n_unit" value="sft"></div><div><label>Rate Tk</label><input id="n_rate" type="number" value="0"></div></div>
+<div class="row noprint"><button class="btn" onclick="addBOQ(n_desc.value,+n_qty.value,n_unit.value,+n_rate.value)">Add item</button>
+<button class="btn" onclick="exportCSV()">Excel (CSV)</button><button class="btn" onclick="exportWord()">Word</button><button class="btn" onclick="window.print()">Print / PDF</button></div>
+<p class="small">PWD SoR rates already include profit, overhead and VAT. Do not add them again for PWD items. Terms: rates valid as agreed in writing; payment schedule, retention and variation to be confirmed before work starts. Signature: ____________________</p></section>
+
+<section id="tab-interior" class="tab card hide"><h2>Interior Quotation (room-wise)</h2>
+<div class="grid"><div><label>Room</label><input id="i_room" value="Kitchen"></div>
+<div><label>Item</label><select id="i_item"><option>Kitchen cabinet</option><option>Wardrobe / cabinet</option><option>TV unit</option><option>False ceiling</option><option>Wall paneling</option><option>Custom item</option></select></div>
+<div><label>Area (sft)</label><input id="i_area" type="number" value="60"></div>
+<div><label>Tier</label><select id="i_tier" onchange="i_rate.value=this.value"><option value="1600">Basic</option><option value="1850" selected>Standard</option><option value="2200">Premium</option></select></div>
+<div><label>Rate Tk/sft (editable)</label><input id="i_rate" type="number" value="1850"></div></div>
+<div class="row"><button class="btn" onclick="addBOQ(i_room.value+' — '+i_item.value,+i_area.value,'sft',+i_rate.value);showTab('boq')">Add to BOQ quotation</button></div>
+<p class="small">Board type, finish, hardware, lighting and electrical points change the rate. Confirm specification in writing before final quotation.</p></section>
+
+<footer class="small" style="text-align:center;padding:20px">TanmoyAll Estimator Suite • Free estimate tool • Verify before tender/construction</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id), fmt=n=>Math.round(n).toLocaleString('en-IN');
+let hQty=0,hRate=0,lastCalc=null;
+let boq=JSON.parse(localStorage.getItem('ta_boq')||'[]'), summary=JSON.parse(localStorage.getItem('ta_sum')||'{"rod":0,"cement":0,"sand":0,"chips":0,"brick":0}');
+const tabs=[['house','House Cost'],['calc','Civil Calculators'],['summary','Project Summary'],['boq','BOQ / Quotation'],['interior','Interior']];
+$('nav').innerHTML=tabs.map(t=>`<button id="nav-${t[0]}" class="${t[0]=='house'?'':'off'}" onclick="showTab('${t[0]}')">${t[1]}</button>`).join('');
+function showTab(id){tabs.forEach(t=>{$('tab-'+t[0]).classList.toggle('hide',t[0]!=id);$('nav-'+t[0]).classList.toggle('off',t[0]!=id)});if(id=='boq')renderBOQ();if(id=='summary')renderSummary()}
+$('h_tier').onchange=e=>$('h_rate').value=e.target.value;
+function house(){hQty=+$('h_area').value*+$('h_floors').value;hRate=+$('h_rate').value+ +$('h_pile').value;
+$('h_out').textContent=`Total floor area: ${fmt(hQty)} sft\nRate: Tk ${fmt(hRate)}/sft\nEstimated construction cost: Tk ${fmt(hQty*hRate)}`}
+const C={
+earth:{n:'Earth cutting / filling',f:[['Length ft',40],['Width ft',30],['Depth ft',4],['Count',1]],fn:v=>{let q=v[0]*v[1]*v[2]*v[3];return{t:`Volume: ${q.toFixed(1)} cft = ${(q/35.315).toFixed(2)} cum\nLoose material with 25% extra: ${(q*1.25).toFixed(1)} cft`,q,u:'cft',m:{}}}},
+plot:{n:'Plot filling (sand/soil)',f:[['Length ft',60],['Width ft',60],['Height ft',3],['Extra %',25]],fn:v=>{let q=v[0]*v[1]*v[2];return{t:`Compacted volume: ${fmt(q)} cft\nLoose to order (+${v[3]}%): ${fmt(q*(1+v[3]/100))} cft`,q,u:'cft',m:{}}}},
+footing:{n:'Footing concrete',f:[['Length ft',5],['Width ft',5],['Thickness ft',1.5],['Count',12]],fn:v=>conc(v[0]*v[1]*v[2]*v[3])},
+column:{n:'Column concrete',f:[['Width inch',12],['Depth inch',15],['Height ft',10],['Count',12]],fn:v=>conc(v[0]/12*v[1]/12*v[2]*v[3])},
+beam:{n:'Beam concrete',f:[['Width inch',10],['Depth inch',18],['Length ft',100],['Count',1]],fn:v=>conc(v[0]/12*v[1]/12*v[2]*v[3])},
+slab:{n:'Slab concrete',f:[['Length ft',30],['Width ft',40],['Thickness inch',5],['Count',1]],fn:v=>conc(v[0]*v[1]*v[2]/12*v[3])},
+brick:{n:'Brick wall',f:[['Length ft',100],['Height ft',10],['Thickness inch',10],['Opening sft',80]],fn:v=>{let vol=(v[0]*v[1]-v[3])*v[2]/12,b=Math.ceil(vol*11.5*1.05);return{t:`Wall volume: ${vol.toFixed(1)} cft\nBricks incl. 5% wastage: ${fmt(b)} pcs`,q:vol,u:'cft',m:{brick:b}}}},
+plaster:{n:'Plaster + paint area',f:[['Wall area sft',1000],['Sides',2],['Paint coats',2]],fn:v=>{let a=v[0]*v[1];return{t:`Plaster area: ${fmt(a)} sft\nPaint area (${v[2]} coats): ${fmt(a*v[2])} sft-coat`,q:a,u:'sft',m:{}}}},
+stair:{n:'Stair steps',f:[['Floor height ft',10],['Riser inch',7],['Tread inch',10]],fn:v=>{let r=Math.ceil(v[0]*12/v[1]);return{t:`Risers: ${r}\nTreads: ${r-1}\nApprox. going: ${((r-1)*v[2]/12).toFixed(1)} ft`,q:r,u:'riser',m:{}}}},
+tank:{n:'Water tank capacity',f:[['Inner length ft',6],['Inner width ft',6],['Water depth ft',5]],fn:v=>{let q=v[0]*v[1]*v[2];return{t:`Volume: ${q} cft\nCapacity: ${fmt(q*28.317)} litres`,q,u:'cft',m:{}}}},
+septic:{n:'Septic tank volume',f:[['Length ft',8],['Width ft',4],['Depth ft',5]],fn:v=>{let q=v[0]*v[1]*v[2];return{t:`Volume: ${q} cft = ${fmt(q*28.317)} litres`,q,u:'cft',m:{}}}},
+retaining:{n:'Retaining / boundary wall',f:[['Length ft',50],['Height ft',6],['Thickness inch',10]],fn:v=>{let vol=v[0]*v[1]*v[2]/12,b=Math.ceil(vol*11.5*1.05);return{t:`Wall volume: ${vol.toFixed(1)} cft\nBricks incl. wastage: ${fmt(b)} pcs`,q:vol,u:'cft',m:{brick:b}}}},
+mix:{n:'Concrete mix materials',f:[['Wet concrete cft',100],['Cement part',1],['Sand part',2],['Chips part',4]],fn:v=>conc(v[0],v[1],v[2],v[3])},
+rod:{n:'Rod weight / BBS',f:[['Diameter mm',16],['Length per bar ft',40],['Number of bars',100]],fn:v=>{let w=v[0]*v[0]/532*v[1]*v[2];return{t:`Weight per ft: ${(v[0]*v[0]/532).toFixed(3)} kg\nTotal length: ${fmt(v[1]*v[2])} ft\nTotal rod: ${w.toFixed(1)} kg = ${(w/1000).toFixed(3)} ton`,q:w,u:'kg',m:{rod:w}}}},
+land:{n:'Land converter + Heron',f:[['Katha',5],['Side a ft',60],['Side b ft',60],['Side c ft',85]],fn:v=>{let s=(v[1]+v[2]+v[3])/2,area=Math.sqrt(Math.max(s*(s-v[1])*(s-v[2])*(s-v[3]),0));return{t:`${v[0]} katha = ${fmt(v[0]*720)} sft = ${(v[0]*720/435.6).toFixed(2)} shotangsho\nTriangle (Heron) area: ${area.toFixed(1)} sft`,q:v[0]*720,u:'sft',m:{}}}},
+far:{n:'FAR / MGC check',f:[['Plot area sft',3600],['Ground coverage %',60],['FAR',3.5]],fn:v=>{let mgc=v[0]*v[1]/100,total=v[0]*v[2];return{t:`Max ground coverage: ${fmt(mgc)} sft/floor\nMax total floor area by FAR: ${fmt(total)} sft\nApprox. floors at full coverage: ${(total/mgc).toFixed(1)}`,q:total,u:'sft',m:{}}}}
+};
+function conc(vol,c=1,s=2,a=4){let dry=vol*1.54,tot=c+s+a,cem=dry*c/tot/1.25,sand=dry*s/tot,chips=dry*a/tot;
+return{t:`Concrete: ${vol.toFixed(1)} cft\nCement: ${cem.toFixed(1)} bags\nSand: ${sand.toFixed(1)} cft\nChips/aggregate: ${chips.toFixed(1)} cft`,q:vol,u:'cft',m:{cement:cem,sand,chips}}}
+$('calc_sel').innerHTML=Object.entries(C).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+function renderCalc(){let c=C[$('calc_sel').value];$('calc_inputs').innerHTML=c.f.map((f,i)=>`<div><label>${f[0]}</label><input id="ci${i}" type="number" step="any" value="${f[1]}"></div>`).join('')}
+function runCalc(){let c=C[$('calc_sel').value],v=c.f.map((f,i)=>+$('ci'+i).value);lastCalc={name:c.n,...c.fn(v)};$('calc_out').textContent=lastCalc.t}
+function addSummary(){if(!lastCalc)runCalc();for(let k in lastCalc.m)summary[k]=(summary[k]||0)+lastCalc.m[k];localStorage.setItem('ta_sum',JSON.stringify(summary));showTab('summary')}
+function renderSummary(){$('sum_out').innerHTML=`<table><tr><th>Material</th><th>Total</th></tr>
+<tr><td>Rod</td><td>${summary.rod.toFixed(1)} kg (${(summary.rod/1000).toFixed(3)} ton)</td></tr>
+<tr><td>Cement</td><td>${summary.cement.toFixed(1)} bags</td></tr><tr><td>Sand</td><td>${summary.sand.toFixed(1)} cft</td></tr>
+<tr><td>Chips</td><td>${summary.chips.toFixed(1)} cft</td></tr><tr><td>Brick</td><td>${fmt(summary.brick)} pcs</td></tr></table>`}
+function clearSummary(){summary={rod:0,cement:0,sand:0,chips:0,brick:0};localStorage.setItem('ta_sum',JSON.stringify(summary));renderSummary()}
+function addCalcBOQ(){if(!lastCalc)runCalc();addBOQ(lastCalc.name,+lastCalc.q.toFixed(2),lastCalc.u,0);showTab('boq')}
+function addBOQ(desc,qty,unit,rate){if(!desc)return alert('Item name dao');boq.push({desc,qty:+qty||0,unit,rate:+rate||0});saveBOQ();renderBOQ()}
+function saveBOQ(){localStorage.setItem('ta_boq',JSON.stringify(boq))}
+function words(n){return 'Tk '+fmt(n)+' only'}
+function renderBOQ(){let hide=$('b_hide').checked,sub=boq.reduce((s,x)=>s+x.qty*x.rate,0);
+$('boq_tbl').innerHTML=`<tr><th>#</th><th>Item</th><th>Qty</th><th>Unit</th>${hide?'':'<th>Rate</th><th>Amount</th>'}<th class="noprint"></th></tr>`+
+boq.map((x,i)=>`<tr><td>${i+1}</td><td>${x.desc}</td><td><input type="number" value="${x.qty}" onchange="boq[${i}].qty=+this.value;saveBOQ();renderBOQ()"></td><td>${x.unit}</td>
+${hide?'':`<td><input type="number" value="${x.rate}" onchange="boq[${i}].rate=+this.value;saveBOQ();renderBOQ()"></td><td>${fmt(x.qty*x.rate)}</td>`}
+<td class="noprint"><button class="btn del" onclick="boq.splice(${i},1);saveBOQ();renderBOQ()">X</button></td></tr>`).join('');
+let oh=sub*+$('b_oh').value/100,pf=sub*+$('b_pf').value/100,vat=(sub+oh+pf)*+$('b_vat').value/100,dis=(sub+oh+pf+vat)*+$('b_dis').value/100,total=sub+oh+pf+vat-dis;
+$('boq_total').textContent=hide?`Items: ${boq.length} (prices hidden)`:`Project: ${$('b_proj').value}\nSubtotal: Tk ${fmt(sub)}\nOverhead: Tk ${fmt(oh)}  Profit: Tk ${fmt(pf)}  VAT: Tk ${fmt(vat)}  Discount: Tk ${fmt(dis)}\nGrand Total: ${words(total)}`}
+function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()}
+function exportCSV(){let rows=[['SL','Item','Qty','Unit','Rate','Amount'],...boq.map((x,i)=>[i+1,x.desc,x.qty,x.unit,x.rate,x.qty*x.rate])];
+download('tanmoyall-boq.csv',rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n'),'text/csv')}
+function exportWord(){download('tanmoyall-quotation.doc','<html><body><h2>'+$('b_proj').value+'</h2>'+$('boq_tbl').outerHTML+'<p>'+$('boq_total').textContent+'</p></body></html>','application/msword')}
+renderCalc();house();renderBOQ();
+</script></body></html>
